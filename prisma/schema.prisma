@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Ingredient {
+  id              String   @id @default(cuid())
+  name            String
+  category        String
+  unit            String
+  typicalShelfDays Int     @default(7)
+  parLevel        Float    @default(0)
+  estimatedDailyUsage Float @default(0)
+  imageUrl        String?
+  notes           String?
+  tags            String   @default("")
+  createdAt       DateTime @default(now())
+
+  batches         InventoryBatch[]
+  recipeItems     RecipeIngredient[]
+  wasteRecords    WasteRecord[]
+  stockTakeItems  StockTakeItem[]
+}
+
+model InventoryBatch {
+  id              String   @id @default(cuid())
+  ingredientId    String
+  ingredient      Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  quantity        Float
+  initialQuantity Float
+  unit            String
+  expiryDate      DateTime
+  purchaseDate    DateTime @default(now())
+  purchasePrice   Float    @default(0)
+  supplier        String?
+  storageLocation String?
+  status          String   @default("active")
+  createdAt       DateTime @default(now())
+}
+
+model MenuItem {
+  id          String   @id @default(cuid())
+  name        String
+  category    String
+  price       Float
+  description String?
+  isAvailable Boolean  @default(true)
+  prepTime    Int?
+  imageUrl    String?
+  createdAt   DateTime @default(now())
+
+  recipeItems RecipeIngredient[]
+}
+
+model RecipeIngredient {
+  id           String   @id @default(cuid())
+  menuItemId   String
+  menuItem     MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  ingredientId String
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  quantity     Float
+  unit         String
+
+  @@unique([menuItemId, ingredientId])
+}
+
+model WasteRecord {
+  id           String   @id @default(cuid())
+  ingredientId String
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  quantity     Float
+  unit         String
+  category     String
+  reason       String?
+  costEstimate Float    @default(0)
+  recordedBy   String?
+  photoUrl     String?
+  recordedAt   DateTime @default(now())
+}
+
+model Supplier {
+  id    String @id @default(cuid())
+  name  String
+  phone String?
+  email String?
+  notes String?
+  createdAt DateTime @default(now())
+}
+
+model Delivery {
+  id         String   @id @default(cuid())
+  supplierId String?
+  notes      String?
+  deliveredAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  items DeliveryItem[]
+}
+
+model DeliveryItem {
+  id           String   @id @default(cuid())
+  deliveryId   String
+  delivery     Delivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  ingredientId String
+  quantity     Float
+  unit         String
+  expiryDate   DateTime
+  purchasePrice Float   @default(0)
+}
+
+model StockTake {
+  id        String   @id @default(cuid())
+  notes     String?
+  takenAt   DateTime @default(now())
+  takenBy   String?
+  items     StockTakeItem[]
+}
+
+model StockTakeItem {
+  id            String    @id @default(cuid())
+  stockTakeId   String
+  stockTake     StockTake @relation(fields: [stockTakeId], references: [id], onDelete: Cascade)
+  ingredientId  String
+  ingredient    Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  systemQty     Float
+  actualQty     Float
+  unit          String
+  difference    Float
+}
+
+model AppSettings {
+  id    String @id @default("singleton")
+  aiProvider  String @default("openai")
+  aiApiKey    String @default("")
+  aiModel     String @default("gpt-4o-mini")
+  restaurantName String @default("My Restaurant")
+  cuisineType    String @default("")
+  weeklyWasteBudget Float @default(0)
+}
